@@ -123,14 +123,21 @@ class TemplateEntityRow extends LitElement {
     entity.state = this.config.state ?? base?.state;
     const stateColor = entity.state ? this.config.state_color ?? color === undefined : false;
 
-    const active = this.config.active ?? false;
+    // Jinja templates return strings "True"/"False", not booleans
+    // Must explicitly check for string "true" (case-insensitive)
+    const activeRaw = this.config.active;
+    const active = activeRaw !== undefined && String(activeRaw).toLowerCase() === "true";
     if (active) {
       entity.attributes.brightness = 255;
       entity.state = "on";
     }
-    if (this.config.active === false) {
+    if (activeRaw !== undefined && !active) {
       entity.state = "off";
     }
+
+    // Compute icon color - CSS variables may not be accessible in shadow DOM,
+    // so use hardcoded amber (#FFC107) as fallback for active state
+    const iconColor = color ?? (active ? "#FFC107" : undefined);
 
     const hidden =
       this.config.condition !== undefined &&
@@ -150,7 +157,8 @@ class TemplateEntityRow extends LitElement {
           @action=${this._actionHandler}
           .overrideIcon=${icon}
           .overrideImage=${image}
-          .color=${color}
+          .color=${iconColor}
+          style="${iconColor ? `--paper-item-icon-color: ${iconColor}; --paper-item-icon-active-color: ${iconColor}; --state-icon-color: ${iconColor}; --state-icon-active-color: ${iconColor};` : ""}"
           class=${classMap({ pointer: has_action })}
           .stateColor=${stateColor}
         ></state-badge>
